@@ -369,6 +369,10 @@
     }
     function isVentSafe() {
       if (state.phase < 10) return true;
+      if (state.phase >= 21) {
+        const cycle = state.safeTime % 6;
+        return cycle > 1.4 && cycle < 4.4;
+      }
       return state.safeTime > 2.2 && state.safeTime < 7.4;
     }
     function meetsGoal() {
@@ -468,9 +472,11 @@
       $("targetValue").textContent = state.completed ? "ACTIVE" : targetReady ? "ALIGNED" : "DORMANT";
       $("targetValue").style.color = targetReady ? "var(--green)" : "var(--muted)";
       if (state.phase >= 10) {
-        const cycle = state.safeTime % 9;
-        $("ventValue").textContent = cycle < 2.2 ? "ACTIVE" : cycle > 6.3 ? "WARNING" : "SAFE";
-        $("ventValue").style.color = cycle < 2.2 || cycle > 6.3 ? "#ff8a68" : "var(--green)";
+        const cycle = state.safeTime % (state.phase >= 21 ? 6 : 9);
+        const active = state.phase >= 21 ? cycle < 1.4 : cycle < 2.2;
+        const warning = state.phase >= 21 ? cycle > 5.0 : cycle > 6.3;
+        $("ventValue").textContent = active ? "ACTIVE" : warning ? "WARNING" : "SAFE";
+        $("ventValue").style.color = active || warning ? "#ff8a68" : "var(--green)";
       } else {
         $("ventValue").textContent = "INACTIVE";
         $("ventValue").style.color = "var(--muted)";
