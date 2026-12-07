@@ -160,6 +160,8 @@
       <div class="hud-item"><span class="label">Lower Lane</span><span class="value" id="lowerLaneValue">—</span></div>
       <div class="hud-item"><span class="label">Magnetic Bridge</span><span class="value" id="bridgeValue">0 / 2</span></div>
       <div class="hud-item"><span class="label">Magnetic Pairs</span><span class="value" id="magneticPairValue">0 / 2</span></div>
+      <div class="hud-item"><span class="label">Target 1</span><span class="value" id="targetOneValue">DORMANT</span></div>
+      <div class="hud-item"><span class="label">Target 2</span><span class="value" id="targetTwoValue">DORMANT</span></div>
     </section>
     <section class="scene" aria-label="Volcanic training chamber">
       <canvas id="gameCanvas" width="1000" height="540" tabindex="0" aria-label="Interactive beam puzzle. Use arrow keys to aim and drag collimator handles."></canvas>
@@ -478,6 +480,8 @@
       $("bridgeValue").textContent = state.bridges.filter((b) => b.stable).length + " / 2";
       const pairedBlocks = state.magneticBlocks.filter((b) => b.paired).length;
       $("magneticPairValue").textContent = (pairedBlocks / 2) + " / 2";
+      $("targetOneValue").textContent = state.laneUpper.target ? "ACTIVE" : "DORMANT";
+      $("targetTwoValue").textContent = state.laneLower.target ? "ACTIVE" : "DORMANT";
       $("pauseButton").disabled = state.completed || state.failed;
       phaseSelect.value = String(p);
     }
