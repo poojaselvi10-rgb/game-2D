@@ -641,6 +641,11 @@
         ctx.fillText(state.phase === 12 ? "MASTER PHASE 1 COMPLETED!" : "PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE", 500, 242);
         ctx.fillStyle = "#d6c3a9"; ctx.font = "15px Segoe UI";
         ctx.fillText(state.phase === 12 ? "The beam is true. The volcanic chamber is yours." : "Your collimator training is progressing.", 500, 274);
+        if (state.phase === 12) {
+          const stars = alignment() >= 95 && state.timer > 10 ? "★★★" : alignment() >= 88 ? "★★☆" : "★☆☆";
+          ctx.fillStyle = "#ffd166"; ctx.font = "bold 28px Segoe UI";
+          ctx.fillText(stars, 500, 316);
+        }
       }
     }
     function label(text, x, y) {
