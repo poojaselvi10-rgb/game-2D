@@ -1,0 +1,726 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100d0b">
+  <title>Volcanic Beam Quest</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f7e8d0;
+      --muted: #a99887;
+      --panel: rgba(25, 21, 19, .94);
+      --line: rgba(255, 202, 132, .18);
+      --orange: #ff8a36;
+      --gold: #ffd166;
+      --green: #8de0a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 22px;
+      display: grid;
+      place-items: center;
+      color: var(--ink);
+      background:
+        radial-gradient(ellipse at 50% 105%, rgba(119, 41, 15, .26), transparent 55%),
+        #100d0b;
+      font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+    }
+    .game { width: min(1120px, 100%); }
+    .topbar, .hud, .controls, .footer {
+      border: 1px solid var(--line);
+      background: var(--panel);
+      box-shadow: 0 16px 45px rgba(0, 0, 0, .28);
+    }
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      padding: 13px 18px;
+      border-radius: 14px 14px 0 0;
+      border-bottom: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon { font-size: 25px; filter: drop-shadow(0 0 10px #ef6a25); }
+    h1 { margin: 0; font-size: 17px; letter-spacing: .12em; text-transform: uppercase; }
+    .subtitle { color: var(--muted); font-size: 11px; letter-spacing: .08em; }
+    .stage-picker { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+    select, button {
+      color: var(--ink);
+      background: #2a2420;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      font: inherit;
+    }
+    select { padding: 7px 10px; }
+    button { cursor: pointer; transition: background .15s, transform .15s, border-color .15s; }
+    button:hover { background: #413126; border-color: rgba(255, 202, 132, .45); }
+    button:active { transform: translateY(1px); }
+    .hud {
+      display: grid;
+      grid-template-columns: 1.5fr 1.3fr repeat(4, minmax(78px, .7fr));
+      gap: 1px;
+      overflow: hidden;
+      border-bottom: 0;
+      background: var(--line);
+    }
+    .hud-item { min-width: 0; padding: 10px 13px; background: #1b1715; }
+    .label { display: block; color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .value { display: block; overflow: hidden; margin-top: 2px; font-size: 13px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+    .meter { height: 4px; margin-top: 6px; overflow: hidden; border-radius: 4px; background: #433931; }
+    .meter > span { display: block; height: 100%; width: 0; background: var(--orange); transition: width .15s; }
+    .scene { position: relative; overflow: hidden; border: 1px solid var(--line); background: #171310; }
+    canvas { display: block; width: 100%; height: auto; touch-action: none; }
+    canvas:focus-visible { outline: 2px solid rgba(255, 190, 105, .75); outline-offset: -3px; }
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 14px;
+      z-index: 1;
+      max-width: 90%;
+      padding: 8px 14px;
+      border: 1px solid rgba(255, 177, 82, .35);
+      border-radius: 999px;
+      color: #ffe0ad;
+      background: rgba(24, 18, 14, .86);
+      font-size: 12px;
+      text-align: center;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+    .toast[hidden] { display: none; }
+    .below {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-top: 0;
+      background: var(--panel);
+    }
+    .objective { min-width: 0; }
+    .objective strong { color: var(--gold); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+    #objectiveText { display: block; margin-top: 3px; font-size: 13px; }
+    .actions { display: flex; align-items: center; gap: 7px; }
+    .actions button { padding: 8px 11px; font-size: 12px; }
+    .actions .primary { color: #26160c; border-color: #ffb05c; background: linear-gradient(135deg, #ffb15e, #f0792e); font-weight: 800; }
+    .actions .primary:hover { background: #ffc078; }
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 9px 18px;
+      padding: 10px 14px;
+      border-top: 0;
+      border-radius: 0 0 14px 14px;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .key { padding: 2px 6px; border: 1px solid #55463b; border-radius: 4px; color: #f0dfc8; background: #2a2420; font-size: 10px; }
+    .control-group { display: flex; flex-wrap: wrap; gap: 7px 12px; }
+    .footer { margin-top: 10px; padding: 10px 14px; border-radius: 9px; color: var(--muted); font-size: 11px; }
+    .footer b { color: var(--green); }
+    @media (max-width: 720px) {
+      body { padding: 10px; }
+      .topbar { align-items: flex-start; }
+      .hud { grid-template-columns: repeat(3, 1fr); }
+      .hud-item:first-child, .hud-item:nth-child(2) { grid-column: span 1; }
+      .below { grid-template-columns: 1fr; }
+      .actions { justify-content: flex-end; }
+      .controls { display: block; }
+      .control-group { margin: 4px 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-icon" aria-hidden="true">🌋</span>
+        <div><h1>Volcanic Beam Quest</h1><div class="subtitle">BASALT CRUST COLLIMATOR TRAINING</div></div>
+      </div>
+      <label class="stage-picker">Training phase
+        <select id="phaseSelect" aria-label="Select unlocked phase"></select>
+      </label>
+    </header>
+    <section class="hud" aria-label="Game status">
+      <div class="hud-item"><span class="label">Phase</span><span class="value" id="phaseValue">01 / 12</span></div>
+      <div class="hud-item"><span class="label">Alignment</span><span class="value" id="alignmentValue">0%</span><div class="meter"><span id="alignmentMeter"></span></div></div>
+      <div class="hud-item"><span class="label">Score</span><span class="value" id="scoreValue">0000</span></div>
+      <div class="hud-item"><span class="label">Timer</span><span class="value" id="timerValue">—</span></div>
+      <div class="hud-item"><span class="label">Generator</span><span class="value" id="generatorValue">OFF</span></div>
+      <div class="hud-item"><span class="label">Target</span><span class="value" id="targetValue">DORMANT</span></div>
+    </section>
+    <section class="scene" aria-label="Volcanic training chamber">
+      <canvas id="gameCanvas" width="1000" height="540" tabindex="0" aria-label="Interactive beam puzzle. Use arrow keys to aim and drag collimator handles."></canvas>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+    <section class="below">
+      <div class="objective"><strong id="phaseName">Welcome Chamber</strong><span id="objectiveText"></span></div>
+      <div class="actions">
+        <button id="pauseButton" type="button">Pause</button>
+        <button id="restartButton" type="button">Restart</button>
+        <button id="actionButton" class="primary" type="button">Activate Generator</button>
+      </div>
+    </section>
+    <section class="controls" aria-label="Controls">
+      <div class="control-group"><span><span class="key">Click</span> activate / interact</span><span><span class="key">Drag</span> collimator jaws</span><span><span class="key">← →</span> shift beam</span><span><span class="key">↑ ↓</span> adjust angle</span></div>
+      <div class="control-group"><span><span class="key">Space</span> activate</span><span><span class="key">Esc</span> pause</span><span><span class="key">R</span> restart phase</span></div>
+    </section>
+    <div class="footer">Training record: <b id="saveValue">Phase 1 ready</b> <span> · Progress saves automatically on this device.</span></div>
+  </main>
+  <script>
+  (() => {
+    "use strict";
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const $ = (id) => document.getElementById(id);
+    const phases = [
+      { name: "Welcome Chamber", objective: "Explore the chamber, then activate the beam generator.", hint: "Click the glowing generator or press Space to begin." },
+      { name: "Beam Activation", objective: "Switch on the generator and watch energy gather in the beam.", hint: "Activate the generator to energize the particle beam." },
+      { name: "Parallel Rays", objective: "Study the five parallel rays. Click the beam bundle to calibrate it.", hint: "Click the colored beam rays to calibrate the parallel bundle." },
+      { name: "Beam Movement", objective: "Use the arrow keys to steer the beam onto the wide target.", hint: "Use ← / → to shift the beam; ↑ / ↓ fine-tunes its angle." },
+      { name: "Collimator Basics", objective: "Activate the basalt collimator assembly.", hint: "Click the collimator between the generator and target." },
+      { name: "Beam Narrowing", objective: "Drag the collimator jaws inward until the beam is narrow.", hint: "Drag either glowing jaw toward the center to narrow the opening." },
+      { name: "Aperture Alignment", objective: "Fit the narrowed parallel rays through the target aperture.", hint: "Steer the beam until alignment is high and the target lights up." },
+      { name: "Precision Control", objective: "Land a precise alignment inside the smaller aperture.", hint: "Small arrow-key adjustments help with this tighter opening." },
+      { name: "Basalt Obstacles", objective: "Keep the beam clear of basalt rocks and align the target.", hint: "Rocks block the beam; steer around their position, then align." },
+      { name: "Vent Warning", objective: "Align the target during a safe window between vent bursts.", hint: "Watch the vent warning lights. The target only accepts a safe beam." },
+      { name: "Timed Alignment", objective: "Complete alignment before the vent cycle reaches zero.", hint: "You have 18 seconds. Activate, narrow, and align quickly." },
+      { name: "Master Phase 1", objective: "Activate, collimate, narrow, avoid hazards, and align before the vent cycle.", hint: "Complete the full sequence before time runs out!" }
+    ];
+    const saved = readSave();
+    const state = {
+      phase: 1, unlocked: saved.unlocked, score: saved.score, active: false, paused: false,
+      completed: false, failed: false, calibrated: false, collimatorOn: false,
+      opening: 5, aim: 0, angle: 0, timer: 0, safeTime: 0, elapsed: 0,
+      particles: [], sparks: [], smoke: [], lastTime: 0, dragging: null, toastUntil: 0,
+      phaseStartScore: saved.score
+    };
+    const source = { x: 112, y: 270 };
+    const collimator = { x: 450, y: 270 };
+    const target = { x: 865, y: 270 };
+    const rayCount = 5;
+    const phaseSelect = $("phaseSelect");
+    for (let n = 1; n <= 12; n++) {
+      const option = document.createElement("option");
+      option.value = String(n);
+      option.textContent = String(n).padStart(2, "0") + " — " + phases[n - 1].name;
+      phaseSelect.appendChild(option);
+    }
+    function readSave() {
+      try {
+        const data = JSON.parse(localStorage.getItem("volcanicBeamQuestSave") || "{}");
+        return {
+          unlocked: Math.max(1, Math.min(12, Number(data.unlocked) || 1)),
+          score: Math.max(0, Number(data.score) || 0)
+        };
+      } catch (error) {
+        console.warn("Could not read saved game progress.", error);
+        return { unlocked: 1, score: 0 };
+      }
+    }
+    function save() {
+      try {
+        localStorage.setItem("volcanicBeamQuestSave", JSON.stringify({ unlocked: state.unlocked, score: state.score }));
+      } catch (error) {
+        console.warn("Could not save game progress.", error);
+        $("saveValue").textContent = "Local save unavailable";
+      }
+    }
+    function showToast(message, duration = 2200) {
+      const toast = $("toast");
+      toast.textContent = message;
+      toast.hidden = false;
+      state.toastUntil = performance.now() + duration;
+    }
+    function phaseConfig() {
+      const p = state.phase;
+      return {
+        tolerance: p >= 8 ? 12 : p >= 7 ? 19 : p >= 4 ? 47 : 80,
+        targetHalf: p >= 8 ? 12 : p >= 7 ? 20 : p >= 4 ? 42 : 62,
+        maxOpening: p >= 6 ? 2 : 5,
+        timed: p === 11 || p === 12,
+        vent: p >= 10,
+        obstacles: p >= 9
+      };
+    }
+    function resetPhase(keepScore = true) {
+      state.active = false;
+      state.paused = false;
+      state.completed = false;
+      state.failed = false;
+      state.calibrated = false;
+      state.collimatorOn = false;
+      state.opening = 5;
+      state.aim = state.phase === 4 ? 55
+        : state.phase === 7 ? 40
+        : state.phase === 8 ? 45
+        : state.phase === 9 ? 55
+        : state.phase === 10 ? 50
+        : state.phase === 11 ? 45
+        : state.phase === 12 ? 60
+        : 0;
+      state.angle = 0;
+      state.timer = state.phase === 11 ? 18 : state.phase === 12 ? 32 : 0;
+      state.safeTime = 0;
+      state.elapsed = 0;
+      state.particles.length = 0;
+      state.sparks.length = 0;
+      state.phaseStartScore = keepScore ? state.score : 0;
+      phaseSelect.value = String(state.phase);
+      $("pauseButton").textContent = "Pause";
+      $("actionButton").textContent = "Activate Generator";
+      $("objectiveText").textContent = phases[state.phase - 1].objective;
+      $("phaseName").textContent = phases[state.phase - 1].name;
+      showToast(phases[state.phase - 1].hint, 3600);
+      updateHud();
+    }
+    function setPhase(n) {
+      state.phase = Math.max(1, Math.min(state.unlocked, n));
+      resetPhase();
+    }
+    function toggleGenerator() {
+      if (state.completed || state.failed || state.paused) return;
+      state.active = !state.active;
+      if (state.active) {
+        showToast("Generator online — particle stream engaged.", 1600);
+        for (let i = 0; i < 32; i++) spawnParticle(true);
+      } else {
+        showToast("Generator offline.", 1200);
+      }
+      checkProgress();
+    }
+    function setOpening(value) {
+      state.opening = Math.max(1, Math.min(5, Math.round(value)));
+      if (state.opening <= 2 && state.phase >= 6) checkProgress();
+    }
+    function getBeamY(x) {
+      const progress = (x - source.x) / (target.x - source.x);
+      return source.y + state.aim + state.angle * progress;
+    }
+    function beamHalfWidth(x) {
+      const c = phaseConfig();
+      const start = state.phase >= 6 ? state.opening * 9 : 45;
+      const end = state.phase >= 6 && state.collimatorOn ? state.opening * 5 : start;
+      const t = Math.max(0, Math.min(1, (x - collimator.x) / (target.x - collimator.x)));
+      return x < collimator.x ? start : start + (end - start) * t;
+    }
+    function alignment() {
+      const c = phaseConfig();
+      const centerError = Math.abs(getBeamY(target.x) - target.y);
+      const widthError = Math.max(0, beamHalfWidth(target.x) - c.targetHalf * .65);
+      const error = centerError + widthError * .55;
+      return Math.max(0, Math.min(100, Math.round(100 - error * (state.phase >= 8 ? 3.8 : 1.55))));
+    }
+    function collisionAt(x, y) {
+      if (!phaseConfig().obstacles) return false;
+      const obstacles = getObstacles();
+      const half = beamHalfWidth(x);
+      return obstacles.some((o) => x >= o.x && x <= o.x + o.w && y + half >= o.y && y - half <= o.y + o.h);
+    }
+    function isVentSafe() {
+      if (state.phase < 10) return true;
+      return state.safeTime > 2.2 && state.safeTime < 7.4;
+    }
+    function meetsGoal() {
+      const p = state.phase;
+      const aligned = alignment() >= (p >= 8 ? 88 : p >= 7 ? 78 : 58);
+      const c = phaseConfig();
+      const obstacleFree = !beamPathBlocked();
+      if (!state.active) return false;
+      if (p === 1 || p === 2) return true;
+      if (p === 3) return state.calibrated;
+      if (p === 4) return aligned;
+      if (p === 5) return state.collimatorOn;
+      if (p === 6) return state.collimatorOn && state.opening <= 2;
+      if (p === 7 || p === 8) return state.collimatorOn && state.opening <= 2 && aligned;
+      if (p === 9) return state.collimatorOn && state.opening <= 2 && aligned && obstacleFree;
+      if (p === 10) return state.collimatorOn && state.opening <= 2 && aligned && obstacleFree && isVentSafe();
+      if (p === 11) return state.collimatorOn && state.opening <= 2 && aligned && obstacleFree && isVentSafe();
+      if (p === 12) return state.calibrated && state.collimatorOn && state.opening <= 2 && aligned && obstacleFree && isVentSafe();
+      return false;
+    }
+    function beamPathBlocked() {
+      for (let x = 515; x <= 790; x += 8) {
+        if (collisionAt(x, getBeamY(x))) return true;
+      }
+      return false;
+    }
+    function checkProgress() {
+      if (state.completed || state.failed) return;
+      if ((state.phase === 3 && state.calibrated) || meetsGoal()) {
+        if (state.phase === 10 && !isVentSafe()) return;
+        completePhase();
+      }
+    }
+    function completePhase() {
+      if (state.completed) return;
+      state.completed = true;
+      const bonus = Math.max(0, Math.round((100 - (state.phase >= 11 ? 18 - state.timer : 0)) * alignment() / 100));
+      state.score += 100 + bonus;
+      state.unlocked = Math.max(state.unlocked, Math.min(12, state.phase + 1));
+      save();
+      updatePhaseOptions();
+      if (state.phase === 12) {
+        $("objectiveText").textContent = "MASTER PHASE 1 COMPLETED! The chamber is stable — your training is complete.";
+        showToast("MASTER PHASE 1 COMPLETED!", 6000);
+        $("actionButton").textContent = "Play Again";
+      } else {
+        $("objectiveText").textContent = "Phase complete! " + phases[state.phase - 1].name + " mastered. Continue when ready.";
+        showToast("PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE — well done!", 3500);
+        $("actionButton").textContent = "Next Phase";
+      }
+      updateHud();
+    }
+    function failPhase(reason) {
+      if (state.failed || state.completed) return;
+      state.failed = true;
+      state.active = false;
+      $("objectiveText").textContent = reason + " Restart this phase to try again.";
+      $("actionButton").textContent = "Try Again";
+      showToast(reason + " — restart to retry.", 5000);
+      updateHud();
+    }
+    function updateHud() {
+      const p = state.phase;
+      const a = alignment();
+      $("phaseValue").textContent = String(p).padStart(2, "0") + " / 12";
+      $("alignmentValue").textContent = a + "%";
+      $("alignmentMeter").style.width = a + "%";
+      $("alignmentMeter").style.background = a >= 80 ? "var(--green)" : "var(--orange)";
+      $("scoreValue").textContent = String(state.score).padStart(4, "0");
+      $("timerValue").textContent = phaseConfig().timed ? Math.max(0, state.timer).toFixed(1) + "s" : "—";
+      $("generatorValue").textContent = state.active ? "ONLINE" : "OFF";
+      $("generatorValue").style.color = state.active ? "var(--green)" : "var(--muted)";
+      const targetReady = state.completed || meetsGoal();
+      $("targetValue").textContent = state.completed ? "ACTIVE" : targetReady ? "ALIGNED" : "DORMANT";
+      $("targetValue").style.color = targetReady ? "var(--green)" : "var(--muted)";
+      $("pauseButton").disabled = state.completed || state.failed;
+      phaseSelect.value = String(p);
+    }
+    function updatePhaseOptions() {
+      Array.from(phaseSelect.options).forEach((option, i) => { option.disabled = i + 1 > state.unlocked; });
+      $("saveValue").textContent = "Phase " + state.unlocked + " unlocked · " + state.score + " points";
+    }
+    function getObstacles() {
+      return [
+        { x: 600, y: 300, w: 86, h: 78 },
+        { x: 730, y: 156, w: 78, h: 66 }
+      ];
+    }
+    function spawnParticle(initial = false) {
+      const spread = state.phase >= 6 && state.collimatorOn ? state.opening * 8 : 40;
+      state.particles.push({
+        x: initial ? source.x + Math.random() * 650 : source.x + 12,
+        y: getBeamY(source.x) + (Math.random() * 2 - 1) * spread,
+        speed: 210 + Math.random() * 180,
+        size: 1 + Math.random() * 2.2,
+        hue: Math.random() > .2 ? 31 : 48,
+        alpha: .45 + Math.random() * .55
+      });
+    }
+    function drawBackground(t) {
+      const g = ctx.createLinearGradient(0, 0, 0, 540);
+      g.addColorStop(0, "#211b18"); g.addColorStop(.64, "#342019"); g.addColorStop(1, "#120f0d");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 1000, 540);
+      // Uneven basalt silhouette and wall fissures.
+      ctx.fillStyle = "#191615";
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(1000, 0); ctx.lineTo(1000, 94);
+      for (let x = 1000; x >= 0; x -= 46) ctx.lineTo(x, 90 + Math.sin(x * .045) * 18 + Math.cos(x * .013) * 12);
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(0, 430);
+      for (let x = 0; x <= 1000; x += 38) ctx.lineTo(x, 422 + Math.sin(x * .035) * 12);
+      ctx.lineTo(1000, 540); ctx.lineTo(0, 540); ctx.closePath(); ctx.fill();
+      for (let i = 0; i < 20; i++) {
+        const x = (i * 173 + 35) % 1000, y = 105 + (i * 71) % 245;
+        ctx.fillStyle = i % 2 ? "rgba(255,190,126,.035)" : "rgba(0,0,0,.12)";
+        ctx.beginPath(); ctx.ellipse(x, y, 35 + (i % 3) * 11, 12 + i % 4 * 3, .15, 0, Math.PI * 2); ctx.fill();
+      }
+      // Lava channels and animated surface.
+      ctx.save();
+      ctx.shadowColor = "#ff541f"; ctx.shadowBlur = 24;
+      ctx.fillStyle = "#632815";
+      ctx.beginPath(); ctx.moveTo(0, 486); ctx.quadraticCurveTo(180, 465, 350, 492); ctx.quadraticCurveTo(500, 515, 660, 488); ctx.quadraticCurveTo(820, 464, 1000, 492); ctx.lineTo(1000, 540); ctx.lineTo(0, 540); ctx.fill();
+      ctx.restore();
+      const lava = ctx.createLinearGradient(0, 484, 0, 536);
+      lava.addColorStop(0, "#ff7a28"); lava.addColorStop(.35, "#e9481c"); lava.addColorStop(1, "#7b2415");
+      ctx.fillStyle = lava;
+      ctx.beginPath(); ctx.moveTo(0, 493 + Math.sin(t * .001) * 4); ctx.quadraticCurveTo(160, 480, 340, 500); ctx.quadraticCurveTo(515, 519, 680, 496); ctx.quadraticCurveTo(840, 480, 1000, 499); ctx.lineTo(1000, 540); ctx.lineTo(0, 540); ctx.fill();
+      ctx.fillStyle = "rgba(255,214,106,.55)";
+      for (let i = 0; i < 18; i++) {
+        const x = (i * 67 + t * .025) % 1000;
+        ctx.fillRect(x, 496 + Math.sin(i + t * .001) * 5, 12 + i % 3 * 5, 2);
+      }
+      ctx.strokeStyle = "rgba(255,143,65,.2)"; ctx.lineWidth = 2;
+      for (let i = 0; i < 7; i++) {
+        const x = 60 + i * 145;
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + Math.sin(t * .0005 + i) * 4, 45 + i % 3 * 8); ctx.stroke();
+      }
+    }
+    function drawSmoke(t, dt) {
+      if (Math.random() < dt * .7) state.smoke.push({ x: Math.random() * 1000, y: 480 + Math.random() * 8, r: 5 + Math.random() * 13, life: 1 });
+      for (let i = state.smoke.length - 1; i >= 0; i--) {
+        const s = state.smoke[i]; s.y -= 16 * dt; s.x += Math.sin(t * .001 + i) * 5 * dt; s.r += 8 * dt; s.life -= .24 * dt;
+        ctx.fillStyle = "rgba(160,139,125," + Math.max(0, s.life * .08) + ")";
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+        if (s.life <= 0) state.smoke.splice(i, 1);
+      }
+    }
+    function drawGenerator(t) {
+      ctx.save();
+      ctx.shadowColor = state.active ? "#ff923d" : "#6b4932"; ctx.shadowBlur = state.active ? 25 : 10;
+      ctx.fillStyle = "#24201e"; ctx.strokeStyle = "#817163"; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(source.x - 39, source.y - 35, 67, 70, 10); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#111"; ctx.beginPath(); ctx.arc(source.x + 23, source.y, 23, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = state.active ? "#ff9e43" : "#715b48"; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(source.x + 23, source.y, 14 + Math.sin(t * .006) * 2, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = state.active ? "#ffe39b" : "#806b57"; ctx.beginPath(); ctx.arc(source.x + 23, source.y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      label("GENERATOR", source.x - 12, source.y + 59);
+      ctx.fillStyle = state.active ? "#8de0a5" : "#b27a4e"; ctx.beginPath(); ctx.arc(source.x - 23, source.y - 26, 4, 0, Math.PI * 2); ctx.fill();
+    }
+    function drawBeam(t, dt) {
+      if (!state.active) return;
+      const collision = beamPathBlocked();
+      const color = collision ? "#ff493b" : "#ffb34e";
+      for (let i = 0; i < rayCount; i++) {
+        const offset = (i - (rayCount - 1) / 2) * (state.phase >= 6 && state.collimatorOn ? state.opening * 7 : 17);
+        const x1 = source.x + 25, x2 = target.x;
+        const y1 = getBeamY(x1) + offset;
+        const y2 = getBeamY(x2) + offset * (state.phase >= 6 && state.collimatorOn ? .28 : 1);
+        ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+        ctx.strokeStyle = i === 2 ? "rgba(255,231,154,.9)" : "rgba(255,147,55,.62)";
+        ctx.lineWidth = i === 2 ? 2.5 : 1.4;
+        ctx.shadowColor = color; ctx.shadowBlur = i === 2 ? 11 : 4; ctx.stroke(); ctx.shadowBlur = 0;
+      }
+      if (state.phase === 3 && !state.calibrated) {
+        ctx.fillStyle = "rgba(255,219,155,.75)"; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText("CLICK RAYS TO CALIBRATE", 303, 177);
+      }
+      ctx.fillStyle = "rgba(255,211,149,.4)"; ctx.fillRect(source.x + 45, source.y - 1, target.x - source.x - 80, 2);
+      if (Math.random() < dt * 42) spawnParticle();
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const p = state.particles[i]; p.x += p.speed * dt; p.y = getBeamY(p.x) + (p.y - getBeamY(source.x)) * .2;
+        ctx.globalAlpha = p.alpha; ctx.fillStyle = "hsl(" + p.hue + ",100%,65%)"; ctx.shadowColor = "#ff9b35"; ctx.shadowBlur = 8;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+        if (p.x > target.x) state.particles.splice(i, 1);
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      const guideY = getBeamY(target.x);
+      ctx.setLineDash([5, 7]); ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.beginPath(); ctx.moveTo(target.x, guideY - 80); ctx.lineTo(target.x, guideY + 80); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = collision ? "#ff5147" : "#ffd166"; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(collision ? "BEAM BLOCKED" : "AIM " + (state.angle >= 0 ? "+" : "") + state.angle.toFixed(1) + "°", 312, 405);
+    }
+    function drawCollimator(t) {
+      const gap = 13 + state.opening * 7;
+      ctx.save();
+      ctx.fillStyle = "#292522"; ctx.strokeStyle = state.collimatorOn ? "#d48b4b" : "#81766a"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.roundRect(collimator.x - 36, 206, 72, 128, 9); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#100e0d"; ctx.fillRect(collimator.x - 23, 216, 46, 108);
+      const topY = collimator.y - gap, bottomY = collimator.y + gap;
+      for (const y of [topY, bottomY]) {
+        ctx.fillStyle = state.collimatorOn ? "#584334" : "#403b36";
+        ctx.strokeStyle = state.collimatorOn ? "#ffa34c" : "#84786a";
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.roundRect(collimator.x - 32, y - 10, 64, 20, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = state.collimatorOn ? "#ffd078" : "#9e8d79";
+        ctx.beginPath(); ctx.arc(collimator.x, y, 4 + Math.sin(t * .004) * (state.collimatorOn ? 1 : 0), 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      label(state.collimatorOn ? "COLLIMATOR · ON" : "COLLIMATOR", collimator.x, 356);
+      ctx.fillStyle = "#dfc8aa"; ctx.font = "10px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText("OPENING " + state.opening, collimator.x, 374);
+      ctx.fillStyle = "#b29a80"; ctx.font = "10px Segoe UI";
+      ctx.fillText("← drag jaw →", collimator.x, 391);
+    }
+    function drawTarget(t) {
+      const c = phaseConfig(), centerY = target.y;
+      const success = alignment() >= (state.phase >= 8 ? 88 : state.phase >= 7 ? 78 : 58);
+      const lit = state.active && success && !beamPathBlocked() && isVentSafe();
+      ctx.save();
+      ctx.shadowColor = lit ? "#90f0a8" : "#ff8c35"; ctx.shadowBlur = lit ? 24 : 10;
+      ctx.fillStyle = "#2b2622"; ctx.strokeStyle = lit ? "#8fe4a2" : "#b87846"; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.roundRect(target.x - 22, centerY - 75, 54, 150, 8); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#110e0d"; ctx.fillRect(target.x - 13, centerY - c.targetHalf, 36, c.targetHalf * 2);
+      ctx.strokeStyle = lit ? "#b8ffc2" : "rgba(255,173,88,.8)"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(target.x - 13, centerY - c.targetHalf); ctx.lineTo(target.x + 23, centerY - c.targetHalf); ctx.moveTo(target.x - 13, centerY + c.targetHalf); ctx.lineTo(target.x + 23, centerY + c.targetHalf); ctx.stroke();
+      ctx.restore();
+      label(lit ? "TARGET · ACTIVE" : "TARGET APERTURE", target.x + 5, centerY + 98);
+      if (state.phase >= 7) {
+        ctx.strokeStyle = "rgba(255,223,174,.22)"; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(target.x - 30, centerY); ctx.lineTo(target.x + 43, centerY); ctx.stroke(); ctx.setLineDash([]);
+      }
+    }
+    function drawObstacles(t) {
+      if (!phaseConfig().obstacles) return;
+      for (const o of getObstacles()) {
+        const g = ctx.createLinearGradient(o.x, o.y, o.x + o.w, o.y + o.h);
+        g.addColorStop(0, "#49413b"); g.addColorStop(.5, "#292522"); g.addColorStop(1, "#171514");
+        ctx.fillStyle = g; ctx.strokeStyle = "#6a5a4b"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(o.x, o.y + o.h); ctx.lineTo(o.x + 7, o.y + 15); ctx.lineTo(o.x + 24, o.y); ctx.lineTo(o.x + o.w - 8, o.y + 9); ctx.lineTo(o.x + o.w, o.y + o.h - 4); ctx.closePath(); ctx.fill(); ctx.stroke();
+        ctx.strokeStyle = "rgba(255,102,36,.42)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(o.x + 23, o.y + 14); ctx.lineTo(o.x + 33, o.y + 30); ctx.lineTo(o.x + 28, o.y + 42); ctx.stroke();
+      }
+    }
+    function drawVents(t) {
+      if (state.phase < 10) return;
+      const cycle = state.safeTime % 9;
+      const warning = cycle > 6.3;
+      const active = cycle < 2.2;
+      const ventX = [555, 690, 790];
+      ventX.forEach((x, i) => {
+        ctx.fillStyle = "#161311"; ctx.strokeStyle = warning ? "#ff523e" : active ? "#ff9d42" : "#766154"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(x - 24, 441, 48, 26, 5); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = warning || active ? "#ff6044" : "#5caa71";
+        ctx.beginPath(); ctx.arc(x, 454, 5 + Math.sin(t * .008 + i) * (active ? 2 : .8), 0, Math.PI * 2); ctx.fill();
+        if (active) {
+          for (let j = 0; j < 5; j++) {
+            const y = 430 - ((t * .09 + j * 23 + i * 11) % 95);
+            ctx.globalAlpha = Math.max(.1, 1 - (430 - y) / 110);
+            ctx.fillStyle = j % 2 ? "#ffb44b" : "#e95d30";
+            ctx.beginPath(); ctx.arc(x + Math.sin(t * .004 + j) * 13, y, 3 + j % 3, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+        }
+      });
+      ctx.fillStyle = warning ? "#ff7860" : active ? "#ffb34e" : "#9bdca7";
+      ctx.font = "bold 11px Segoe UI"; ctx.textAlign = "center";
+      ctx.fillText(active ? "VENTS ACTIVE — HOLD" : warning ? "VENT CYCLE IMMINENT" : "SAFE WINDOW", 685, 423);
+    }
+    function drawOverlays() {
+      if (!state.paused && !state.completed && !state.failed) return;
+      ctx.fillStyle = "rgba(12,10,9,.72)"; ctx.fillRect(0, 0, 1000, 540);
+      ctx.textAlign = "center";
+      if (state.paused) {
+        ctx.fillStyle = "#ffe2b7"; ctx.font = "bold 34px Segoe UI"; ctx.fillText("PAUSED", 500, 250);
+        ctx.fillStyle = "#c2a98e"; ctx.font = "15px Segoe UI"; ctx.fillText("Press Esc or Resume to continue", 500, 281);
+      } else if (state.failed) {
+        ctx.fillStyle = "#ff9776"; ctx.font = "bold 29px Segoe UI"; ctx.fillText("VENT CYCLE COMPLETE", 500, 244);
+        ctx.fillStyle = "#f3d9bd"; ctx.font = "15px Segoe UI"; ctx.fillText("Restart this phase and try a faster alignment.", 500, 276);
+      } else {
+        ctx.fillStyle = "#ffe0a6"; ctx.font = "bold 29px Segoe UI";
+        ctx.fillText(state.phase === 12 ? "MASTER PHASE 1 COMPLETED!" : "PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE", 500, 242);
+        ctx.fillStyle = "#d6c3a9"; ctx.font = "15px Segoe UI";
+        ctx.fillText(state.phase === 12 ? "The beam is true. The volcanic chamber is yours." : "Your collimator training is progressing.", 500, 274);
+      }
+    }
+    function label(text, x, y) {
+      ctx.fillStyle = "#c9b8a4"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center"; ctx.fillText(text, x, y);
+    }
+    function draw(t, dt) {
+      drawBackground(t);
+      drawSmoke(t, dt);
+      drawVents(t);
+      drawObstacles(t);
+      drawBeam(t, dt);
+      drawGenerator(t);
+      drawCollimator(t);
+      drawTarget(t);
+      drawOverlays();
+    }
+    function loop(t) {
+      const dt = Math.min(.05, (t - (state.lastTime || t)) / 1000);
+      state.lastTime = t;
+      if (!state.paused && !state.completed && !state.failed) {
+        state.elapsed += dt;
+        if (state.phase >= 10) state.safeTime += dt;
+        if (phaseConfig().timed) {
+          state.timer -= dt;
+          if (state.timer <= 0) failPhase("The vent cycle reached zero");
+        }
+        if (state.phase >= 10 && meetsGoal()) completePhase();
+        if (state.phase === 2 && state.active && state.elapsed >= 1.4) completePhase();
+      }
+      draw(t, state.paused ? 0 : dt);
+      if (t % 100 < 18) updateHud();
+      if (!$("toast").hidden && t > state.toastUntil) $("toast").hidden = true;
+      requestAnimationFrame(loop);
+    }
+    function canvasPoint(event) {
+      const r = canvas.getBoundingClientRect();
+      return { x: (event.clientX - r.left) * canvas.width / r.width, y: (event.clientY - r.top) * canvas.height / r.height };
+    }
+    canvas.addEventListener("pointerdown", (event) => {
+      canvas.focus({ preventScroll: true });
+      if (state.paused || state.completed || state.failed) return;
+      const p = canvasPoint(event);
+      if (Math.hypot(p.x - (source.x + 23), p.y - source.y) < 55) { toggleGenerator(); return; }
+      if (p.x > collimator.x - 45 && p.x < collimator.x + 45 && p.y > 190 && p.y < 345) {
+        if (state.phase >= 5) {
+          state.collimatorOn = true;
+          state.dragging = Math.abs(p.y - (collimator.y - 48)) < Math.abs(p.y - (collimator.y + 48)) ? "top" : "bottom";
+          canvas.setPointerCapture(event.pointerId);
+          checkProgress(); updateHud();
+        }
+        return;
+      }
+      if (state.active && p.x > 150 && p.x < 820 && Math.abs(p.y - getBeamY(p.x)) < 55 && state.phase >= 3 && !state.calibrated) {
+        state.calibrated = true; showToast("Parallel rays calibrated!", 1600); checkProgress(); updateHud(); return;
+      }
+      if (state.phase >= 5 && p.x > collimator.x - 55 && p.x < collimator.x + 55) {
+        state.collimatorOn = true; checkProgress(); updateHud();
+      }
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (!state.dragging) return;
+      const p = canvasPoint(event);
+      const distance = Math.abs(p.y - collimator.y);
+      setOpening(Math.max(1, Math.min(5, (distance - 13) / 7)));
+      updateHud();
+    });
+    canvas.addEventListener("pointerup", () => { state.dragging = null; checkProgress(); });
+    canvas.addEventListener("pointercancel", () => { state.dragging = null; });
+    window.addEventListener("keydown", (event) => {
+      if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+      if (event.key === "Escape") { if (!state.completed && !state.failed) togglePause(); return; }
+      if (event.key.toLowerCase() === "r") { resetPhase(); return; }
+      if (event.key === " " && !event.repeat) { primaryAction(); return; }
+      if (state.paused || state.completed || state.failed) return;
+      if (event.key === "ArrowLeft") state.aim = Math.max(-100, state.aim - 5);
+      if (event.key === "ArrowRight") state.aim = Math.min(100, state.aim + 5);
+      if (event.key === "ArrowUp") state.angle = Math.max(-7, state.angle - .5);
+      if (event.key === "ArrowDown") state.angle = Math.min(7, state.angle + .5);
+      checkProgress(); updateHud();
+    });
+    function primaryAction() {
+      if (state.failed) { resetPhase(); return; }
+      if (state.completed) {
+        if (state.phase < 12) setPhase(state.phase + 1);
+        else setPhase(1);
+        return;
+      }
+      if (state.paused) { togglePause(); return; }
+      if (!state.active) { toggleGenerator(); return; }
+      if (state.phase >= 5 && !state.collimatorOn) {
+        state.collimatorOn = true; showToast("Collimator assembly engaged. Drag a jaw to change its opening.", 2200);
+      } else if (state.phase >= 3 && !state.calibrated) {
+        state.calibrated = true; showToast("Parallel rays calibrated!", 1600);
+      } else {
+        state.aim = Math.abs(state.aim) < 2 ? 10 : 0;
+      }
+      checkProgress(); updateHud();
+    }
+    function togglePause() {
+      if (state.completed || state.failed) return;
+      state.paused = !state.paused;
+      $("pauseButton").textContent = state.paused ? "Resume" : "Pause";
+      if (state.paused) showToast("Game paused.", 1200);
+      updateHud();
+    }
+    $("actionButton").addEventListener("click", primaryAction);
+    $("pauseButton").addEventListener("click", togglePause);
+    $("restartButton").addEventListener("click", () => resetPhase());
+    phaseSelect.addEventListener("change", () => {
+      setPhase(Number(phaseSelect.value));
+      canvas.focus({ preventScroll: true });
+    });
+    updatePhaseOptions();
+    resetPhase();
+    requestAnimationFrame(loop);
+  })();
+  </script>
+</body>
+</html>
