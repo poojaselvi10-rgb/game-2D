@@ -560,6 +560,11 @@
       ctx.font = "bold 10px Segoe UI";
       ctx.textAlign = "center";
       ctx.fillText("APERTURE " + alignment() + "%", target.x + 5, centerY + 116);
+      if (state.phase >= 8) {
+        const error = Math.round(Math.abs(getBeamY(target.x) - target.y));
+        ctx.fillStyle = error <= 12 ? "#aef0b7" : "#ff9b72";
+        ctx.fillText("POSITION ERROR ±" + error + " PX", target.x + 5, centerY + 132);
+      }
       if (state.phase >= 7) {
         ctx.strokeStyle = "rgba(255,223,174,.22)"; ctx.setLineDash([3, 4]); ctx.beginPath(); ctx.moveTo(target.x - 30, centerY); ctx.lineTo(target.x + 43, centerY); ctx.stroke(); ctx.setLineDash([]);
       }
