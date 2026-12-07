@@ -1026,8 +1026,18 @@
           lane.collimator = true;
         }
         const step = 8;
-        if (event.key.toLowerCase() === "w") state.player.y -= step;
-        if (event.key.toLowerCase() === "s") state.player.y += step;
+        if (event.key.toLowerCase() === "w") {
+          const nextY = state.player.y - step;
+          const onGap = state.player.x >= 470 && state.player.x <= 630;
+          const supported = state.bridges.some((b) => b.stable && Math.abs(nextY - b.y) < 28);
+          if (!onGap || supported) state.player.y = nextY;
+        }
+        if (event.key.toLowerCase() === "s") {
+          const nextY = state.player.y + step;
+          const onGap = state.player.x >= 470 && state.player.x <= 630;
+          const supported = state.bridges.some((b) => b.stable && Math.abs(nextY - b.y) < 28);
+          if (!onGap || supported) state.player.y = nextY;
+        }
         if (event.key.toLowerCase() === "a") state.player.x -= step;
         if (event.key.toLowerCase() === "d") {
           if (state.player.x >= 420 && state.player.x <= 470 && state.bridges.some((b) => !b.stable)) {
