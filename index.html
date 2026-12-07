@@ -761,6 +761,12 @@
       ctx.fillStyle = "#cbb79f"; ctx.font = "10px Segoe UI";
       ctx.fillText("UPPER PATH", 500, 144);
       ctx.fillText("LOWER PATH", 500, 420);
+      if (state.phase >= 19) {
+        ctx.fillStyle = "#ffd166"; ctx.font = "bold 14px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText("LEVEL 2 — VOLCANIC LAVA TUBES", 500, 96);
+        ctx.fillStyle = "#e8885a";
+        ctx.fillRect(710, 180, 54, 60); ctx.fillRect(710, 335, 54, 60);
+      }
       ctx.textBaseline = "alphabetic";
 
       if (state.phase >= 14) {
