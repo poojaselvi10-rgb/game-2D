@@ -152,7 +152,7 @@
       <div class="hud-item"><span class="label">Alignment</span><span class="value" id="alignmentValue">0%</span><div class="meter"><span id="alignmentMeter"></span></div></div>
       <div class="hud-item"><span class="label">Score</span><span class="value" id="scoreValue">0000</span></div>
       <div class="hud-item"><span class="label">Timer</span><span class="value" id="timerValue">—</span></div>
-      <div class="hud-item"><span class="label">Generator</span><span class="value" id="generatorValue">OFF</span></div>
+      <div class="hud-item"><span class="label">Generator</span><span class="value" id="generatorValue">OFF</span><div class="meter"><span id="generatorMeter"></span></div></div>
       <div class="hud-item"><span class="label">Target</span><span class="value" id="targetValue">DORMANT</span></div>
     </section>
     <section class="scene" aria-label="Volcanic training chamber">
@@ -398,6 +398,8 @@
       $("timerValue").textContent = phaseConfig().timed ? Math.max(0, state.timer).toFixed(1) + "s" : "—";
       $("generatorValue").textContent = state.active ? "ONLINE" : "OFF";
       $("generatorValue").style.color = state.active ? "var(--green)" : "var(--muted)";
+      $("generatorMeter").style.width = state.active ? "100%" : "0%";
+      $("generatorMeter").style.background = state.active ? "var(--green)" : "var(--orange)";
       const targetReady = state.completed || meetsGoal();
       $("targetValue").textContent = state.completed ? "ACTIVE" : targetReady ? "ALIGNED" : "DORMANT";
       $("targetValue").style.color = targetReady ? "var(--green)" : "var(--muted)";
