@@ -702,6 +702,13 @@
       if (event.key.toLowerCase() === "r") { state.menu = false; resetPhase(); return; }
       if (event.key === " " && !event.repeat) { primaryAction(); return; }
       if (state.paused || state.completed || state.failed) return;
+      if (event.key === "[" || event.key === "]") {
+        setOpening(state.opening + (event.key === "]" ? 1 : -1));
+        state.collimatorOn = true;
+        showToast("Collimator opening: " + state.opening, 900);
+        updateHud();
+        return;
+      }
       if (event.key === "ArrowLeft") state.aim = Math.max(-100, state.aim - 5);
       if (event.key === "ArrowRight") state.aim = Math.min(100, state.aim + 5);
       if (event.key === "ArrowUp") state.angle = Math.max(-7, state.angle - .5);
