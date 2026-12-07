@@ -159,6 +159,7 @@
       <div class="hud-item"><span class="label">Upper Lane</span><span class="value" id="upperLaneValue">—</span></div>
       <div class="hud-item"><span class="label">Lower Lane</span><span class="value" id="lowerLaneValue">—</span></div>
       <div class="hud-item"><span class="label">Magnetic Bridge</span><span class="value" id="bridgeValue">0 / 2</span></div>
+      <div class="hud-item"><span class="label">Magnetic Pairs</span><span class="value" id="magneticPairValue">0 / 2</span></div>
     </section>
     <section class="scene" aria-label="Volcanic training chamber">
       <canvas id="gameCanvas" width="1000" height="540" tabindex="0" aria-label="Interactive beam puzzle. Use arrow keys to aim and drag collimator handles."></canvas>
@@ -475,6 +476,8 @@
       $("upperLaneValue").textContent = state.laneUpper.active ? "ACTIVE · " + state.laneUpper.opening : "OFF";
       $("lowerLaneValue").textContent = state.laneLower.active ? "ACTIVE · " + state.laneLower.opening : "OFF";
       $("bridgeValue").textContent = state.bridges.filter((b) => b.stable).length + " / 2";
+      const pairedBlocks = state.magneticBlocks.filter((b) => b.paired).length;
+      $("magneticPairValue").textContent = (pairedBlocks / 2) + " / 2";
       $("pauseButton").disabled = state.completed || state.failed;
       phaseSelect.value = String(p);
     }
@@ -954,7 +957,11 @@
         b.x = Math.max(40, Math.min(950, p.x));
         b.y = Math.max(100, Math.min(470, p.y));
         for (const other of state.magneticBlocks) {
-          if (other === b || other.polarity === b.polarity) continue;
+          if (other === b) continue;
+          if (other.polarity === b.polarity && Math.hypot(b.x - other.x, b.y - other.y) < 55) {
+            showToast("Matching polarities repel — choose opposite blocks.", 1400);
+            continue;
+          }
           if (!b.paired && !other.paired && Math.hypot(b.x - other.x, b.y - other.y) < 70) {
             b.paired = true; other.paired = true;
             b.x = (b.x + other.x) / 2; b.y = (b.y + other.y) / 2;
