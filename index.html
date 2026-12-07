@@ -200,7 +200,7 @@
       phase: 1, unlocked: saved.unlocked, score: saved.score, active: false, paused: false, menu: true,
       completed: false, failed: false, calibrated: false, collimatorOn: false,
       opening: 5, aim: 0, angle: 0, timer: 0, safeTime: 0, elapsed: 0,
-      particles: [], sparks: [], smoke: [], lastTime: 0, dragging: null, toastUntil: 0,
+      particles: [], sparks: [], smoke: [], lastTime: 0, dragging: null, toastUntil: 0, timerWarning: false,
       phaseStartScore: saved.score
     };
     const source = { x: 112, y: 270 };
@@ -271,6 +271,7 @@
       state.timer = state.phase === 11 ? 18 : state.phase === 12 ? 32 : 0;
       state.safeTime = 0;
       state.elapsed = 0;
+      state.timerWarning = false;
       state.particles.length = 0;
       state.sparks.length = 0;
       state.phaseStartScore = keepScore ? state.score : 0;
@@ -664,6 +665,10 @@
         if (state.phase >= 10) state.safeTime += dt;
         if (phaseConfig().timed) {
           state.timer -= dt;
+          if (state.timer <= 5 && !state.timerWarning) {
+            state.timerWarning = true;
+            showToast("Five seconds remain — align the aperture now!", 2200);
+          }
           if (state.timer <= 0) failPhase("The vent cycle reached zero");
         }
         if (state.phase >= 10 && meetsGoal()) completePhase();
