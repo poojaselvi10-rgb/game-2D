@@ -668,6 +668,9 @@
       if (state.active && p.x > 150 && p.x < 820 && Math.abs(p.y - getBeamY(p.x)) < 55 && state.phase >= 3 && !state.calibrated) {
         state.calibrated = true; showToast("Parallel rays calibrated!", 1600); checkProgress(); updateHud(); return;
       }
+      if (state.phase === 3 && state.active && !state.calibrated) {
+        showToast("Calibration missed — click the highlighted parallel rays.", 1800);
+      }
       if (state.phase >= 5 && p.x > collimator.x - 55 && p.x < collimator.x + 55) {
         state.collimatorOn = true; checkProgress(); updateHud();
       }
