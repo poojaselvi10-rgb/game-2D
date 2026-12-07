@@ -172,6 +172,7 @@
       <div class="actions">
         <button id="pauseButton" type="button">Pause</button>
         <button id="restartButton" type="button">Restart</button>
+        <button id="menuButton" type="button">Main Menu</button>
         <button id="actionButton" class="primary" type="button">Activate Generator</button>
       </div>
     </section>
@@ -394,7 +395,8 @@
       if (p === 13) return state.polarityPaired;
       if (p === 14) return state.laneUpper.collimator && state.laneLower.collimator && state.laneUpper.opening <= 2 && state.laneLower.opening <= 2;
       if (p === 15) return state.laneUpper.active && state.laneLower.active;
-      if (p === 16) return state.polaritySelected && state.magneticBlocks.some((b) => b.dragging);
+      if (p === 16) return state.polaritySelected && state.magneticBlocks.some((b) =>
+        Math.hypot(b.x - b.anchorX, b.y - b.anchorY) > 25);
       if (p === 17) return state.magneticBlocks.filter((b) => b.paired).length >= 4;
       if (p === 18) return state.bridges.every((b) => b.stable);
       if (p === 19) return state.bridges.every((b) => b.stable) && state.bridgeCrossed;
@@ -711,13 +713,20 @@
         ctx.fillStyle = "#f3d9bd"; ctx.font = "15px Segoe UI"; ctx.fillText("Restart this phase and try a faster alignment.", 500, 276);
       } else {
         ctx.fillStyle = "#ffe0a6"; ctx.font = "bold 29px Segoe UI";
-        ctx.fillText(state.phase === 13 ? "MASTER PHASE 2 UNLOCKED" : state.phase === 12 ? "MASTER PHASE 1 COMPLETED!" : "PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE", 500, 242);
+        ctx.fillText(state.phase === 23 ? "VOLCANIC BEAM QUEST COMPLETED!" : state.phase === 13 ? "MASTER PHASE 2 UNLOCKED" : state.phase === 12 ? "MASTER PHASE 1 COMPLETED!" : "PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE", 500, 242);
         ctx.fillStyle = "#d6c3a9"; ctx.font = "15px Segoe UI";
-        ctx.fillText(state.phase === 13 ? "Opposite polarities now form reusable magnetic links." : state.phase === 12 ? "The beam is true. The volcanic chamber is yours." : "Your collimator training is progressing.", 500, 274);
+        ctx.fillText(state.phase === 23 ? "Both lanes, bridges, vents, and apertures are stable." : state.phase === 13 ? "Opposite polarities now form reusable magnetic links." : state.phase === 12 ? "The beam is true. The volcanic chamber is yours." : "Your collimator training is progressing.", 500, 274);
         if (state.phase === 12) {
           const stars = alignment() >= 95 && state.timer > 10 ? "★★★" : alignment() >= 88 ? "★★☆" : "★☆☆";
           ctx.fillStyle = "#ffd166"; ctx.font = "bold 28px Segoe UI";
           ctx.fillText(stars, 500, 316);
+        }
+        if (state.phase === 23) {
+          const stars = state.timer > 20 ? "★★★" : state.timer > 8 ? "★★☆" : "★☆☆";
+          ctx.fillStyle = "#ffd166"; ctx.font = "bold 24px Segoe UI";
+          ctx.fillText(stars + "  ·  Score " + state.score + "  ·  23 Phases", 500, 316);
+          ctx.fillStyle = "#bfe8c6"; ctx.font = "13px Segoe UI";
+          ctx.fillText("Master Phase 1: COMPLETE  ·  Master Phase 2: COMPLETE", 500, 342);
         }
       }
     }
@@ -895,7 +904,7 @@
         if (Math.abs(p.x - 430) < 38 && (Math.abs(p.y - 210) < 50 || Math.abs(p.y - 365) < 50)) {
           const lane = Math.abs(p.y - 210) < 50 ? state.laneUpper : state.laneLower;
           lane.collimator = true;
-          lane.opening = lane.opening === 5 ? 3 : lane.opening;
+          lane.opening = lane.opening === 5 ? 1 : lane.opening;
           showToast("Lane collimator engaged — opening " + lane.opening, 1200);
           checkProgress(); updateHud(); return;
         }
@@ -1107,6 +1116,12 @@
     $("actionButton").addEventListener("click", primaryAction);
     $("pauseButton").addEventListener("click", togglePause);
     $("restartButton").addEventListener("click", () => { state.menu = false; resetPhase(); });
+    $("menuButton").addEventListener("click", () => {
+      state.phase = 1;
+      state.menu = true;
+      resetPhase();
+      canvas.focus({ preventScroll: true });
+    });
     phaseSelect.addEventListener("change", () => {
       setPhase(Number(phaseSelect.value));
       canvas.focus({ preventScroll: true });
