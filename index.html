@@ -421,7 +421,8 @@
       if (state.completed) return;
       state.completed = true;
       const bonus = Math.max(0, Math.round((100 - (state.phase >= 11 ? 18 - state.timer : 0)) * alignment() / 100));
-      state.score += 100 + bonus;
+      const timeBonus = state.phase === 22 || state.phase === 23 ? Math.max(0, Math.round(state.timer * 10)) : 0;
+      state.score += 100 + bonus + timeBonus;
       state.unlocked = Math.max(state.unlocked, Math.min(23, state.phase + 1));
       save();
       updatePhaseOptions();
