@@ -665,6 +665,14 @@
         }
         return;
       }
+      if (state.phase >= 4 && p.x > source.x + 80 && p.x < collimator.x - 60) {
+        state.aim = Math.max(-100, Math.min(100, (p.y - target.y) * .72));
+        state.angle = Math.max(-7, Math.min(7, (p.y - target.y) / 24));
+        showToast("Mouse aiming set: " + state.angle.toFixed(1) + " degrees", 1200);
+        checkProgress();
+        updateHud();
+        return;
+      }
       if (state.active && p.x > 150 && p.x < 820 && Math.abs(p.y - getBeamY(p.x)) < 55 && state.phase >= 3 && !state.calibrated) {
         state.calibrated = true; showToast("Parallel rays calibrated!", 1600); checkProgress(); updateHud(); return;
       }
