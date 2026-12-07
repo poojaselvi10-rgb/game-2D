@@ -156,6 +156,9 @@
       <div class="hud-item"><span class="label">Collimator</span><span class="value" id="collimatorValue">IDLE</span></div>
       <div class="hud-item"><span class="label">Target</span><span class="value" id="targetValue">DORMANT</span></div>
       <div class="hud-item"><span class="label">Vents</span><span class="value" id="ventValue">INACTIVE</span></div>
+      <div class="hud-item"><span class="label">Upper Lane</span><span class="value" id="upperLaneValue">—</span></div>
+      <div class="hud-item"><span class="label">Lower Lane</span><span class="value" id="lowerLaneValue">—</span></div>
+      <div class="hud-item"><span class="label">Magnetic Bridge</span><span class="value" id="bridgeValue">0 / 2</span></div>
     </section>
     <section class="scene" aria-label="Volcanic training chamber">
       <canvas id="gameCanvas" width="1000" height="540" tabindex="0" aria-label="Interactive beam puzzle. Use arrow keys to aim and drag collimator handles."></canvas>
@@ -469,6 +472,9 @@
         $("ventValue").textContent = "INACTIVE";
         $("ventValue").style.color = "var(--muted)";
       }
+      $("upperLaneValue").textContent = state.laneUpper.active ? "ACTIVE · " + state.laneUpper.opening : "OFF";
+      $("lowerLaneValue").textContent = state.laneLower.active ? "ACTIVE · " + state.laneLower.opening : "OFF";
+      $("bridgeValue").textContent = state.bridges.filter((b) => b.stable).length + " / 2";
       $("pauseButton").disabled = state.completed || state.failed;
       phaseSelect.value = String(p);
     }
