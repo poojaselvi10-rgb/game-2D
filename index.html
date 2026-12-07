@@ -195,7 +195,7 @@
     ];
     const saved = readSave();
     const state = {
-      phase: 1, unlocked: saved.unlocked, score: saved.score, active: false, paused: false,
+      phase: 1, unlocked: saved.unlocked, score: saved.score, active: false, paused: false, menu: true,
       completed: false, failed: false, calibrated: false, collimatorOn: false,
       opening: 5, aim: 0, angle: 0, timer: 0, safeTime: 0, elapsed: 0,
       particles: [], sparks: [], smoke: [], lastTime: 0, dragging: null, toastUntil: 0,
@@ -274,7 +274,7 @@
       state.phaseStartScore = keepScore ? state.score : 0;
       phaseSelect.value = String(state.phase);
       $("pauseButton").textContent = "Pause";
-      $("actionButton").textContent = "Activate Generator";
+      $("actionButton").textContent = state.menu ? "Enter Chamber" : "Activate Generator";
       $("objectiveText").textContent = phases[state.phase - 1].objective;
       $("phaseName").textContent = phases[state.phase - 1].name;
       showToast(phases[state.phase - 1].hint, 3600);
@@ -282,6 +282,7 @@
     }
     function setPhase(n) {
       state.phase = Math.max(1, Math.min(state.unlocked, n));
+      state.menu = false;
       resetPhase();
     }
     function toggleGenerator() {
@@ -591,10 +592,15 @@
       ctx.fillText(active ? "VENTS ACTIVE — HOLD" : warning ? "VENT CYCLE IMMINENT" : "SAFE WINDOW", 685, 423);
     }
     function drawOverlays() {
-      if (!state.paused && !state.completed && !state.failed) return;
+      if (!state.menu && !state.paused && !state.completed && !state.failed) return;
       ctx.fillStyle = "rgba(12,10,9,.72)"; ctx.fillRect(0, 0, 1000, 540);
       ctx.textAlign = "center";
-      if (state.paused) {
+      if (state.menu) {
+        ctx.fillStyle = "#ffe2b7"; ctx.font = "bold 38px Segoe UI"; ctx.fillText("VOLCANIC BEAM QUEST", 500, 225);
+        ctx.fillStyle = "#ffd166"; ctx.font = "bold 16px Segoe UI"; ctx.fillText("PHASE 01 — WELCOME CHAMBER", 500, 258);
+        ctx.fillStyle = "#c8b59f"; ctx.font = "15px Segoe UI"; ctx.fillText("Enter the basalt chamber and activate the first beam mechanism.", 500, 290);
+        ctx.fillStyle = "#8de0a5"; ctx.font = "bold 13px Segoe UI"; ctx.fillText("Press Enter or click Enter Chamber", 500, 326);
+      } else if (state.paused) {
         ctx.fillStyle = "#ffe2b7"; ctx.font = "bold 34px Segoe UI"; ctx.fillText("PAUSED", 500, 250);
         ctx.fillStyle = "#c2a98e"; ctx.font = "15px Segoe UI"; ctx.fillText("Press Esc or Resume to continue", 500, 281);
       } else if (state.failed) {
@@ -645,7 +651,7 @@
     }
     canvas.addEventListener("pointerdown", (event) => {
       canvas.focus({ preventScroll: true });
-      if (state.paused || state.completed || state.failed) return;
+      if (state.menu || state.paused || state.completed || state.failed) return;
       const p = canvasPoint(event);
       if (Math.hypot(p.x - (source.x + 23), p.y - source.y) < 55) { toggleGenerator(); return; }
       if (p.x > collimator.x - 45 && p.x < collimator.x + 45 && p.y > 190 && p.y < 345) {
@@ -675,8 +681,9 @@
     canvas.addEventListener("pointercancel", () => { state.dragging = null; });
     window.addEventListener("keydown", (event) => {
       if (["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", " "].includes(event.key)) event.preventDefault();
+      if (event.key === "Enter" && state.menu) { primaryAction(); return; }
       if (event.key === "Escape") { if (!state.completed && !state.failed) togglePause(); return; }
-      if (event.key.toLowerCase() === "r") { resetPhase(); return; }
+      if (event.key.toLowerCase() === "r") { state.menu = false; resetPhase(); return; }
       if (event.key === " " && !event.repeat) { primaryAction(); return; }
       if (state.paused || state.completed || state.failed) return;
       if (event.key === "ArrowLeft") state.aim = Math.max(-100, state.aim - 5);
@@ -686,6 +693,13 @@
       checkProgress(); updateHud();
     });
     function primaryAction() {
+      if (state.menu) {
+        state.menu = false;
+        $("actionButton").textContent = "Activate Generator";
+        showToast(phases[state.phase - 1].hint, 3600);
+        updateHud();
+        return;
+      }
       if (state.failed) { resetPhase(); return; }
       if (state.completed) {
         if (state.phase < 12) setPhase(state.phase + 1);
@@ -712,7 +726,7 @@
     }
     $("actionButton").addEventListener("click", primaryAction);
     $("pauseButton").addEventListener("click", togglePause);
-    $("restartButton").addEventListener("click", () => resetPhase());
+    $("restartButton").addEventListener("click", () => { state.menu = false; resetPhase(); });
     phaseSelect.addEventListener("change", () => {
       setPhase(Number(phaseSelect.value));
       canvas.focus({ preventScroll: true });
