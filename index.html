@@ -520,6 +520,12 @@
       ctx.setLineDash([5, 7]); ctx.strokeStyle = "rgba(255,255,255,.2)"; ctx.beginPath(); ctx.moveTo(target.x, guideY - 80); ctx.lineTo(target.x, guideY + 80); ctx.stroke(); ctx.setLineDash([]);
       ctx.fillStyle = collision ? "#ff5147" : "#ffd166"; ctx.font = "11px Segoe UI"; ctx.textAlign = "center";
       ctx.fillText(collision ? "BEAM BLOCKED" : "AIM " + (state.angle >= 0 ? "+" : "") + state.angle.toFixed(1) + "°", 312, 405);
+      if (collision) {
+        ctx.save();
+        ctx.strokeStyle = "#ff7a42"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(643, getBeamY(643), 10 + Math.sin(t * .012) * 3, 0, Math.PI * 2); ctx.stroke();
+        ctx.restore();
+      }
     }
     function drawCollimator(t) {
       const gap = 13 + state.opening * 7;
