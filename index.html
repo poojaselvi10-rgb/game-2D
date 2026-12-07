@@ -148,7 +148,7 @@
       </label>
     </header>
     <section class="hud" aria-label="Game status">
-      <div class="hud-item"><span class="label">Phase</span><span class="value" id="phaseValue">01 / 12</span></div>
+      <div class="hud-item"><span class="label">Phase</span><span class="value" id="phaseValue">01 / 23</span></div>
       <div class="hud-item"><span class="label">Alignment</span><span class="value" id="alignmentValue">0%</span><div class="meter"><span id="alignmentMeter"></span></div></div>
       <div class="hud-item"><span class="label">Score</span><span class="value" id="scoreValue">0000</span></div>
       <div class="hud-item"><span class="label">Timer</span><span class="value" id="timerValue">—</span></div>
@@ -193,7 +193,8 @@
       { name: "Basalt Obstacles", objective: "Keep the beam clear of basalt rocks and align the target.", hint: "Rocks block the beam; steer around their position, then align." },
       { name: "Vent Warning", objective: "Align the target during a safe window between vent bursts.", hint: "Watch the vent warning lights. The target only accepts a safe beam." },
       { name: "Timed Alignment", objective: "Complete alignment before the vent cycle reaches zero.", hint: "You have 18 seconds. Activate, narrow, and align quickly." },
-      { name: "Master Phase 1", objective: "Activate, collimate, narrow, avoid hazards, and align before the vent cycle.", hint: "Complete the full sequence before time runs out!" }
+      { name: "Master Phase 1", objective: "Activate, collimate, narrow, avoid hazards, and align before the vent cycle.", hint: "Complete the full sequence before time runs out!" },
+      { name: "Advanced Volcanic Chamber", objective: "Pair opposite magnetic polarity blocks to open the upper and lower pathways.", hint: "Click the + block, then click the - block to demonstrate magnetic attraction." }
     ];
     const saved = readSave();
     const state = {
@@ -201,6 +202,7 @@
       completed: false, failed: false, calibrated: false, collimatorOn: false,
       opening: 5, aim: 0, angle: 0, timer: 0, safeTime: 0, elapsed: 0,
       particles: [], sparks: [], smoke: [], lastTime: 0, dragging: null, toastUntil: 0, timerWarning: false,
+      polaritySelected: null, polarityPaired: false,
       phaseStartScore: saved.score
     };
     const source = { x: 112, y: 270 };
@@ -208,7 +210,7 @@
     const target = { x: 865, y: 270 };
     const rayCount = 5;
     const phaseSelect = $("phaseSelect");
-    for (let n = 1; n <= 12; n++) {
+    for (let n = 1; n <= 13; n++) {
       const option = document.createElement("option");
       option.value = String(n);
       option.textContent = String(n).padStart(2, "0") + " — " + phases[n - 1].name;
@@ -218,7 +220,7 @@
       try {
         const data = JSON.parse(localStorage.getItem("volcanicBeamQuestSave") || "{}");
         return {
-          unlocked: Math.max(1, Math.min(12, Number(data.unlocked) || 1)),
+          unlocked: Math.max(1, Math.min(13, Number(data.unlocked) || 1)),
           score: Math.max(0, Number(data.score) || 0)
         };
       } catch (error) {
@@ -248,7 +250,7 @@
         maxOpening: p >= 6 ? 2 : 5,
         timed: p === 11 || p === 12,
         vent: p >= 10,
-        obstacles: p >= 9
+        obstacles: p >= 9 && p !== 13
       };
     }
     function resetPhase(keepScore = true) {
@@ -272,6 +274,8 @@
       state.safeTime = 0;
       state.elapsed = 0;
       state.timerWarning = false;
+      state.polaritySelected = null;
+      state.polarityPaired = false;
       state.particles.length = 0;
       state.sparks.length = 0;
       state.phaseStartScore = keepScore ? state.score : 0;
@@ -347,6 +351,7 @@
       if (p === 10) return state.collimatorOn && state.opening <= 2 && aligned && obstacleFree && isVentSafe();
       if (p === 11) return state.collimatorOn && state.opening <= 2 && aligned && obstacleFree && isVentSafe();
       if (p === 12) return state.calibrated && state.collimatorOn && state.opening <= 2 && aligned && obstacleFree && isVentSafe();
+      if (p === 13) return state.polarityPaired;
       return false;
     }
     function beamPathBlocked() {
@@ -367,13 +372,17 @@
       state.completed = true;
       const bonus = Math.max(0, Math.round((100 - (state.phase >= 11 ? 18 - state.timer : 0)) * alignment() / 100));
       state.score += 100 + bonus;
-      state.unlocked = Math.max(state.unlocked, Math.min(12, state.phase + 1));
+      state.unlocked = Math.max(state.unlocked, Math.min(13, state.phase + 1));
       save();
       updatePhaseOptions();
       if (state.phase === 12) {
         $("objectiveText").textContent = "MASTER PHASE 1 COMPLETED! The chamber is stable — your training is complete.";
         showToast("MASTER PHASE 1 COMPLETED!", 6000);
         $("actionButton").textContent = "Play Again";
+      } else if (state.phase === 13) {
+        $("objectiveText").textContent = "MASTER PHASE 2 UNLOCKED";
+        showToast("MASTER PHASE 2 UNLOCKED", 6000);
+        $("actionButton").textContent = "Replay Advanced Chamber";
       } else {
         $("objectiveText").textContent = "Phase complete! " + phases[state.phase - 1].name + " mastered. Continue when ready.";
         showToast("PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE — well done!", 3500);
@@ -393,7 +402,7 @@
     function updateHud() {
       const p = state.phase;
       const a = alignment();
-      $("phaseValue").textContent = String(p).padStart(2, "0") + " / 12";
+      $("phaseValue").textContent = String(p).padStart(2, "0") + " / 23";
       $("alignmentValue").textContent = a + "%";
       $("alignmentMeter").style.width = a + "%";
       $("alignmentMeter").style.background = a >= 80 ? "var(--green)" : "var(--orange)";
@@ -638,9 +647,9 @@
         ctx.fillStyle = "#f3d9bd"; ctx.font = "15px Segoe UI"; ctx.fillText("Restart this phase and try a faster alignment.", 500, 276);
       } else {
         ctx.fillStyle = "#ffe0a6"; ctx.font = "bold 29px Segoe UI";
-        ctx.fillText(state.phase === 12 ? "MASTER PHASE 1 COMPLETED!" : "PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE", 500, 242);
+        ctx.fillText(state.phase === 13 ? "MASTER PHASE 2 UNLOCKED" : state.phase === 12 ? "MASTER PHASE 1 COMPLETED!" : "PHASE " + String(state.phase).padStart(2, "0") + " COMPLETE", 500, 242);
         ctx.fillStyle = "#d6c3a9"; ctx.font = "15px Segoe UI";
-        ctx.fillText(state.phase === 12 ? "The beam is true. The volcanic chamber is yours." : "Your collimator training is progressing.", 500, 274);
+        ctx.fillText(state.phase === 13 ? "Opposite polarities now form reusable magnetic links." : state.phase === 12 ? "The beam is true. The volcanic chamber is yours." : "Your collimator training is progressing.", 500, 274);
         if (state.phase === 12) {
           const stars = alignment() >= 95 && state.timer > 10 ? "★★★" : alignment() >= 88 ? "★★☆" : "★☆☆";
           ctx.fillStyle = "#ffd166"; ctx.font = "bold 28px Segoe UI";
@@ -651,11 +660,66 @@
     function label(text, x, y) {
       ctx.fillStyle = "#c9b8a4"; ctx.font = "bold 10px Segoe UI"; ctx.textAlign = "center"; ctx.fillText(text, x, y);
     }
+    function drawAdvancedChamber(t) {
+      ctx.fillStyle = "rgba(255,94,31,.18)";
+      ctx.fillRect(120, 358, 760, 42);
+      ctx.fillRect(120, 176, 760, 38);
+      ctx.fillStyle = "#2a2320";
+      ctx.fillRect(0, 253, 1000, 22);
+      ctx.strokeStyle = "#6d5b4b"; ctx.lineWidth = 3;
+      ctx.strokeRect(0, 253, 1000, 22);
+
+      const sources = [{ x: 115, y: 210 }, { x: 115, y: 365 }];
+      sources.forEach((s, i) => {
+        ctx.fillStyle = "#24201e"; ctx.strokeStyle = "#9d8064"; ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.roundRect(s.x - 34, s.y - 28, 68, 56, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = "#ff9f43"; ctx.beginPath(); ctx.arc(s.x + 18, s.y, 8 + Math.sin(t * .005 + i) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#cbb79f"; ctx.font = "10px Segoe UI"; ctx.textAlign = "center";
+        ctx.fillText("BEAM " + (i + 1), s.x, s.y + 43);
+      });
+
+      const targets = [{ x: 865, y: 210 }, { x: 865, y: 365 }];
+      targets.forEach((p, i) => {
+        ctx.fillStyle = "#201a17"; ctx.strokeStyle = state.completed ? "#91efab" : "#b87846"; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.roundRect(p.x - 25, p.y - 38, 50, 76, 8); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = state.completed ? "#91efab" : "#ffb34e"; ctx.beginPath(); ctx.arc(p.x, p.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillText("TARGET " + (i + 1), p.x, p.y + 53);
+      });
+
+      const positive = { x: 445, y: 210 };
+      const negative = { x: 575, y: 365 };
+      ctx.lineWidth = state.polaritySelected ? 4 : 2;
+      ctx.setLineDash(state.polarityPaired ? [] : [7, 7]);
+      ctx.strokeStyle = state.polarityPaired ? "#91efab" : "#b6a38d";
+      ctx.beginPath(); ctx.moveTo(positive.x, positive.y); ctx.lineTo(negative.x, negative.y); ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffb34e"; ctx.beginPath(); ctx.arc(positive.x, positive.y, 31, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#302016"; ctx.font = "bold 27px Segoe UI"; ctx.fillText("+", positive.x, positive.y);
+      ctx.fillStyle = "#79aaff"; ctx.beginPath(); ctx.arc(negative.x, negative.y, 31, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#172139"; ctx.fillText("-", negative.x, negative.y);
+      ctx.fillStyle = "#d8c8b5"; ctx.font = "11px Segoe UI";
+      ctx.fillText("POSITIVE", positive.x, positive.y + 48);
+      ctx.fillText("NEGATIVE", negative.x, negative.y + 48);
+
+      ctx.strokeStyle = "#ff7638"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(690, 210); ctx.quadraticCurveTo(748, 250, 690, 365); ctx.stroke();
+      ctx.fillStyle = "#cbb79f"; ctx.font = "10px Segoe UI";
+      ctx.fillText("UPPER PATH", 500, 144);
+      ctx.fillText("LOWER PATH", 500, 420);
+      ctx.textBaseline = "alphabetic";
+    }
     function draw(t, dt) {
       drawBackground(t);
       drawSmoke(t, dt);
       drawVents(t);
       drawObstacles(t);
+      if (state.phase === 13) {
+        drawAdvancedChamber(t);
+        drawOverlays();
+        return;
+      }
       drawBeam(t, dt);
       drawGenerator(t);
       drawCollimator(t);
@@ -692,6 +756,28 @@
       canvas.focus({ preventScroll: true });
       if (state.menu || state.paused || state.completed || state.failed) return;
       const p = canvasPoint(event);
+      if (state.phase === 13) {
+        const positive = { x: 445, y: 210 };
+        const negative = { x: 575, y: 365 };
+        if (Math.hypot(p.x - positive.x, p.y - positive.y) < 38) {
+          state.polaritySelected = "+";
+          showToast("Positive (+) block selected. Now select the negative (-) block.", 2200);
+          updateHud();
+          return;
+        }
+        if (Math.hypot(p.x - negative.x, p.y - negative.y) < 38) {
+          if (state.polaritySelected === "+") {
+            state.polarityPaired = true;
+            showToast("Opposite polarities connected — magnetic pairing demonstrated!", 2800);
+            checkProgress();
+          } else {
+            state.polaritySelected = "-";
+            showToast("Negative (-) block selected. Choose the positive (+) block.", 2200);
+          }
+          updateHud();
+          return;
+        }
+      }
       if (Math.hypot(p.x - (source.x + 23), p.y - source.y) < 55) { toggleGenerator(); return; }
       if (p.x > collimator.x - 45 && p.x < collimator.x + 45 && p.y > 190 && p.y < 345) {
         if (state.phase >= 5) {
@@ -759,8 +845,8 @@
       }
       if (state.failed) { resetPhase(); return; }
       if (state.completed) {
-        if (state.phase < 12) setPhase(state.phase + 1);
-        else setPhase(1);
+        if (state.phase < 13) setPhase(state.phase + 1);
+        else setPhase(13);
         return;
       }
       if (state.paused) { togglePause(); return; }
