@@ -885,6 +885,11 @@
         for (let i = state.magneticBlocks.length - 1; i >= 0; i--) {
           const b = state.magneticBlocks[i];
           if (Math.hypot(p.x - b.x, p.y - b.y) < 30) {
+            if (b.paired) {
+              showToast("This block is already in a stable opposite-polarity pair.", 1600);
+              updateHud();
+              return;
+            }
             state.draggingBlock = i;
             b.dragging = true;
             canvas.setPointerCapture(event.pointerId);
